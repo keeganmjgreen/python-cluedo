@@ -1,20 +1,68 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { JSX, useEffect, useRef } from "react";
+import { useSearchParams } from "next/navigation";
+import { JSX, useEffect, useRef, useState } from "react";
+import z from "zod";
+import { getGameData } from "./api";
+import { GAME_HISTORY_PARAM } from "./consts";
 import { headingFont, monospaceFont } from "./fonts";
 import {
   ChoiceEntryForm,
   MultiChoiceEntryForm,
   PlayerNamesEntryForm,
 } from "./forms";
-import { GameDataType, MessageType } from "./models";
+import { GameDataType, GameHistoryItem, MessageType } from "./models";
 
 const Plot = dynamic(() => import("react-plotly.js"), {
   ssr: false,
 });
 
-export function ClientGameplayBox(props: { gameData: GameDataType }) {
+export function ClientGameplayBox() {
+  const gameHistoryParam = useSearchParams().get(GAME_HISTORY_PARAM);
+  const [gameData, setGameData] = useState<GameDataType | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    (async () => {
+      const gameHistory = gameHistoryParam ? JSON.parse(gameHistoryParam) : [];
+      return getGameData(
+        z.array(GameHistoryItem).parse(gameHistory),
+        controller.signal,
+      );
+    })()
+      .then((newGameData) => {
+        setGameData(newGameData);
+        setFailed(false);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          console.error(error);
+          setFailed(true);
+        }
+      });
+    return () => controller.abort();
+  }, [gameHistoryParam]);
+
+  if (failed) {
+    return (
+      <div className="gameplay-messages">
+        <p>Something went wrong loading this game. Please try again.</p>
+      </div>
+    );
+  }
+  if (gameData === null) {
+    return (
+      <div className="gameplay-messages">
+        <p>Loading&hellip;</p>
+      </div>
+    );
+  }
+  return <GameplayContent gameData={gameData} />;
+}
+
+function GameplayContent(props: { gameData: GameDataType }) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Auto-scroll to bottom / last message:

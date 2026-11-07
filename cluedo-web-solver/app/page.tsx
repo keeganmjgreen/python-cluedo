@@ -1,13 +1,8 @@
-import z from "zod";
-import { getGameData } from "./api";
+import { Suspense } from "react";
 import { ClientGameplayBox } from "./clientGameplayBox";
-import { GAME_HISTORY_PARAM } from "./consts";
 import { bodyFont, headingFont } from "./fonts";
-import { GameHistoryItem } from "./models";
 
-export default async function Home(props: {
-  searchParams: Promise<{ [GAME_HISTORY_PARAM]: string }>;
-}) {
+export default function Home() {
   return (
     <div className={`container ${bodyFont.className}`}>
       <div className="info-box">
@@ -41,21 +36,10 @@ export default async function Home(props: {
         </p>
       </div>
       <div className="gameplay-box">
-        <GameplayBox searchParams={props.searchParams} />
+        <Suspense>
+          <ClientGameplayBox />
+        </Suspense>
       </div>
     </div>
   );
-}
-
-async function GameplayBox(props: {
-  searchParams: Promise<{ [GAME_HISTORY_PARAM]: string }>;
-}) {
-  const sp = await props.searchParams;
-  const gameHistory = sp[GAME_HISTORY_PARAM]
-    ? JSON.parse(sp[GAME_HISTORY_PARAM])
-    : [];
-  const gameData = await getGameData(
-    z.array(GameHistoryItem).parse(gameHistory),
-  );
-  return <ClientGameplayBox gameData={gameData} />;
 }

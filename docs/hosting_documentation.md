@@ -75,14 +75,14 @@ journalctl -u cluedo-web-solver -b --no-pager -n 100
 
 ## Build and deploy the frontend
 
-Run the "Build and Deploy" VS Code task (from `tasks.json`) to build the React app to `cluedo-web-solver/dist/` and `rsync` it to the Raspberry Pi:
+Run the "Build and Deploy Frontend" VS Code task (from `tasks.json`) to build the Next.js app as a [static export](https://nextjs.org/docs/app/guides/static-exports) to `cluedo-web-solver/out/` and `rsync` it to the Raspberry Pi. No Node.js runtime is needed on the Raspberry Pi; nginx serves the files, and the browser fetches game data from the backend through nginx:
 
 ```
 /srv/cluedo-web-solver/dist/
 ├── index.html
-└── assets/
-    ├── index-XYZ.css
-    └── index-XYZ.js
+├── _next/
+│   └── static/
+└── ...
 ```
 
 This requires giving `rsync` access to `srv/cluedo-web-solver/`; do one of the following:
@@ -133,17 +133,16 @@ server {
     root /srv/cluedo-web-solver/dist/;
     index index.html;
 
+    # Game data is stored in the URL, which can grow long over a game:
+    large_client_header_buffers 4 16k;
+
     location / {
         try_files \$uri /index.html;
     }
-    location /socket.io/ {
+    location /game-data/ {
         limit_req zone=cluedo-web-solver burst=20 nodelay;
 
         proxy_pass http://localhost:5005;
-        proxy_http_version 1.1;
-
-        proxy_set_header Upgrade \$http_upgrade;
-        proxy_set_header Connection "upgrade";
         proxy_set_header Host \$host;
     }
 }
