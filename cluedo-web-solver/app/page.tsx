@@ -16,7 +16,7 @@ export default function Home() {
         </p>
         <p>
           Game data is stored in the URL &ndash; no cookies required. To save
-          your game, simply bookmark the site. Use your browser's back/forward
+          your game, simply bookmark the site. Use your browser&apos;s back/forward
           buttons to undo/redo game history.
         </p>
         <p>

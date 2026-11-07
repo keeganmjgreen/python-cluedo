@@ -56,7 +56,7 @@ export function PlayerNamesEntryForm(props: {
     setDisabled(true);
   };
 
-  var divs: JSX.Element[] = [];
+  const divs: JSX.Element[] = [];
 
   for (const [index, playerName] of playerNames.entries()) {
     divs.push(
@@ -69,7 +69,7 @@ export function PlayerNamesEntryForm(props: {
         placeholder="Enter player name"
         value={playerName}
         onChange={(e) => {
-          var newPlayerNames = playerNames.map((n, i) =>
+          let newPlayerNames = playerNames.map((n, i) =>
             i === index ? e.target.value : n,
           );
           if (index === playerNames.length - 1) {
