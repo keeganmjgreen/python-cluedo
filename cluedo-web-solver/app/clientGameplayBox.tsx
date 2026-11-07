@@ -20,7 +20,10 @@ const Plot = dynamic(() => import("react-plotly.js"), {
 
 export function ClientGameplayBox() {
   const gameHistoryParam = useSearchParams().get(GAME_HISTORY_PARAM);
-  const [gameData, setGameData] = useState<GameDataType | null>(null);
+  const [loaded, setLoaded] = useState<{
+    gameHistoryParam: string | null;
+    gameData: GameDataType;
+  } | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -32,8 +35,8 @@ export function ClientGameplayBox() {
         controller.signal,
       );
     })()
-      .then((newGameData) => {
-        setGameData(newGameData);
+      .then((gameData) => {
+        setLoaded({ gameHistoryParam, gameData });
         setFailed(false);
       })
       .catch((error) => {
@@ -52,17 +55,22 @@ export function ClientGameplayBox() {
       </div>
     );
   }
-  if (gameData === null) {
+  if (loaded === null) {
     return (
       <div className="gameplay-messages">
         <p>Loading&hellip;</p>
       </div>
     );
   }
-  return <GameplayContent gameData={gameData} />;
+  return (
+    <GameplayContent
+      gameData={loaded.gameData}
+      solving={loaded.gameHistoryParam !== gameHistoryParam}
+    />
+  );
 }
 
-function GameplayContent(props: { gameData: GameDataType }) {
+function GameplayContent(props: { gameData: GameDataType; solving: boolean }) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Auto-scroll to bottom / last message:
@@ -73,7 +81,7 @@ function GameplayContent(props: { gameData: GameDataType }) {
     ) {
       messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }
-  }, [props.gameData.messages]);
+  }, [props.gameData.messages, props.solving]);
 
   const plot: JSX.Element = props.gameData.latestProbabilitiesData ? (
     <Plot
@@ -123,6 +131,7 @@ function GameplayContent(props: { gameData: GameDataType }) {
         {props.gameData.messages.map((message, messageIndex) => (
           <div key={messageIndex}>{messageToComponent(message)}</div>
         ))}
+        {props.solving && <p role="status">Solving&hellip;</p>}
         <div ref={messagesEndRef} />
       </div>
       <div className="gameplay-probabilities">{plot}</div>
